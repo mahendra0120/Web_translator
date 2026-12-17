@@ -32,6 +32,9 @@ Web_translator/
 │   ├── models.py            # SQLAlchemy ORM models
 │   ├── schemas.py           # Pydantic request schema
 │   └── utils.py             # Async OpenAI streaming client, workers, cleanup
+├── src/
+│   └── translation_service/
+│       └── __init__.py      # Default uv entrypoint stub
 ├── .gitignore
 ├── .python-version          # Python 3.13
 ├── README.md
