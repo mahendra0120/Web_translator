@@ -1,5 +1,3 @@
-"""In-process pub/sub for translation progress (pairs with DB persistence)."""
-
 from __future__ import annotations
 
 import asyncio

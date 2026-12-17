@@ -25,12 +25,10 @@ rq_client = AsyncOpenAI(
     timeout=60.0,
 )
 
-# Adjust to 1 if the provider strictly allows 1 concurrent stream on your plan.
 TRANSLATION_SEMAPHORE = asyncio.Semaphore(2)
 
 
 async def translate_text_streaming(request_id: int, text: str, language: str) -> str:
-    """Stream LLM tokens; publish each character over the event bus for live UI."""
     stream = None
     for attempt in range(4):
         try:
@@ -49,7 +47,7 @@ async def translate_text_streaming(request_id: int, text: str, language: str) ->
         except (RateLimitError, APIConnectionError, APITimeoutError):
             if attempt == 3:
                 raise
-            delay = 2 * (2 ** attempt)  # 2s, 4s, 8s
+            delay = 2 * (2 ** attempt) 
             logger.warning("Transient LLM error for %s; retrying in %ss", language, delay)
             await asyncio.sleep(delay)
 
@@ -75,10 +73,9 @@ async def translate_text_streaming(request_id: int, text: str, language: str) ->
     return "".join(parts).strip()
 
 
-async def _save_translation_with_retry(
+async def retry_save(
     request_id: int, language: str, translated_text: str, retries: int = 3
 ) -> int | None:
-    """Persist one translation with backoff if the DB connection briefly drops."""
     for attempt in range(retries):
         try:
             with contextmanager(get_db)() as session:
@@ -110,10 +107,9 @@ async def _save_translation_with_retry(
     return None
 
 
-async def _mark_request_status_with_retry(
+async def update_request(
     request_id: int, status: str, retries: int = 3
 ) -> bool:
-    """Update the parent request status with backoff if the DB is briefly unreachable."""
     for attempt in range(retries):
         try:
             with contextmanager(get_db)() as session:
@@ -139,7 +135,6 @@ async def _mark_request_status_with_retry(
 
 
 async def process_translations(request_id: int, text: str, languages: Union[str, List[str]]):
-    """Background worker: streams languages concurrently, then persists valid results to SQL."""
     if isinstance(languages, str):
         language_list = [lang.strip() for lang in languages.split(",") if lang.strip()]
     else:
@@ -174,7 +169,6 @@ async def process_translations(request_id: int, text: str, languages: Union[str,
             },
         )
 
-        # Small stagger avoids burst 429s while keeping streams concurrent.
         if index > 0:
             await asyncio.sleep(index * 0.4)
 
@@ -195,7 +189,7 @@ async def process_translations(request_id: int, text: str, languages: Union[str,
             )
             return
 
-        result_id = await _save_translation_with_retry(request_id, language, translated_text)
+        result_id = await retry_save(request_id, language, translated_text)
 
         completed_count += 1
         await translation_bus.publish(
@@ -223,7 +217,7 @@ async def process_translations(request_id: int, text: str, languages: Union[str,
     else:
         final_status = "failed"
 
-    saved_status = await _mark_request_status_with_retry(request_id, final_status)
+    saved_status = await update_request(request_id, final_status)
     if saved_status:
         await translation_bus.publish(
             request_id,
@@ -246,7 +240,6 @@ async def process_translations(request_id: int, text: str, languages: Union[str,
 
 
 def cleanup_expired_requests(max_age_hours: int = 1) -> None:
-    """Delete translation requests and child rows older than max_age_hours."""
     cutoff = datetime.now(UTC) - timedelta(hours=max_age_hours)
     with contextmanager(get_db)() as session:
         expired_ids = [
@@ -270,7 +263,6 @@ def cleanup_expired_requests(max_age_hours: int = 1) -> None:
 
 
 def cleanup_translation_request(request_id: int) -> None:
-    """Remove a finished request and its rows so later traffic stays fast."""
     with contextmanager(get_db)() as session:
         session.query(TranslationResult).filter(
             TranslationResult.request_id == request_id

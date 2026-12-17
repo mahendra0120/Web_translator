@@ -18,7 +18,6 @@ app = FastAPI()
 
 logging.basicConfig(level=logging.INFO)
 
-# enable CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -27,7 +26,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Setup for Jinja2 templates
 templates = Jinja2Templates(directory="templates")
 
 TERMINAL_STATUSES = {"completed", "partial", "failed"}
@@ -52,7 +50,6 @@ async def translate(
     db.commit()
     db.refresh(request_data)
 
-    # Work continues in the background even if the client disconnects.
     background_tasks.add_task(
         process_translations,
         request_data.id,
@@ -71,15 +68,10 @@ async def translate(
 
 @app.get("/translate/{request_id}/stream", response_class=EventSourceResponse)
 async def stream_translation_progress(request_id: int, request: Request):
-    """
-    Hybrid streaming: subscribe to live progress while the background worker
-    writes to the DB. Replays persisted results first so reconnects catch up.
-    """
     queue = translation_bus.subscribe(request_id)
     seen_result_ids: set[int] = set()
 
     try:
-        # Catch up from DB (works after reconnect / if pub/sub was missed).
         db = SessionLocal()
         try:
             request_obj = (
@@ -146,7 +138,6 @@ async def stream_translation_progress(request_id: int, request: Request):
         finally:
             db.close()
 
-        # Live updates from the background worker (+ periodic DB poll).
         while True:
             if await request.is_disconnected():
                 break
@@ -154,7 +145,6 @@ async def stream_translation_progress(request_id: int, request: Request):
             try:
                 event = await asyncio.wait_for(queue.get(), timeout=1.0)
             except asyncio.TimeoutError:
-                # Fallback poll: pick up rows if a pub/sub event was missed.
                 db = SessionLocal()
                 try:
                     request_obj = (
@@ -211,7 +201,7 @@ async def stream_translation_progress(request_id: int, request: Request):
                         )
                         break
 
-                    # Keep-alive so proxies do not close idle streams.
+                    
                     yield ServerSentEvent(comment="keepalive")
                 finally:
                     db.close()
@@ -243,7 +233,6 @@ async def get_translation_status(
     request: Request,
     db: Session = Depends(get_db),
 ):
-    """HTML poll / results fallback when the client is not on the SSE stream."""
     request_obj = (
         db.query(TranslationRequest)
         .filter(TranslationRequest.id == request_id)
