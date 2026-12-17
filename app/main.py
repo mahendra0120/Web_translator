@@ -1,5 +1,5 @@
 from fastapi import FastAPI, BackgroundTasks, HTTPException, Request, Depends
-from fastapi.responses import HTMLResponse, EventSourceResponse
+from fastapi.responses import HTMLResponse, EventSourceResponse, RedirectResponse
 from fastapi.sse import ServerSentEvent
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.templating import Jinja2Templates
@@ -30,6 +30,9 @@ templates = Jinja2Templates(directory="templates")
 
 TERMINAL_STATUSES = {"completed", "partial", "failed"}
 
+@app.get("/", include_in_schema = False)
+def root():
+    return RedirectResponse(url = "/index")
 
 @app.get("/index", response_class=HTMLResponse)
 async def read_index(request: Request):
