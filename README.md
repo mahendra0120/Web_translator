@@ -32,9 +32,6 @@ Web_translator/
 │   ├── models.py            # SQLAlchemy ORM models
 │   ├── schemas.py           # Pydantic request schema
 │   └── utils.py             # Async OpenAI streaming client, workers, cleanup
-├── src/
-│   └── translation_service/
-│       └── __init__.py      # Default uv entrypoint stub
 ├── .gitignore
 ├── .python-version          # Python 3.13
 ├── README.md
@@ -60,7 +57,6 @@ Web_translator/
 | `uvicorn` | `>= 0.56.0` |
 | `sqlalchemy` | `>= 2.1.10` |
 | `psycopg` | `>= 3.3.10` |
-| `psycopg2-binary` | `>= 2.9.13` |
 | `openai` | `>= 3.68.0` |
 | `jinja2` | `>= 3.1.6` |
 | `dotenv` | `>= 0.9.9` |

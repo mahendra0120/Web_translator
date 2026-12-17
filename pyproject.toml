@@ -13,7 +13,6 @@ dependencies = [
     "jinja2>=3.1.6",
     "openai>=3.68.0",
     "psycopg>=3.3.10",
-    "psycopg2-binary>=2.9.13",
     "sqlalchemy>=2.1.10",
     "uvicorn>=0.56.0",
 ]
