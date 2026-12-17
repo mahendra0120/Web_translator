@@ -47,7 +47,7 @@ async def translate_text_streaming(request_id: int, text: str, language: str) ->
         except (RateLimitError, APIConnectionError, APITimeoutError):
             if attempt == 3:
                 raise
-            delay = 2 * (2 ** attempt) 
+            delay = 2 * (2 ** attempt)
             logger.warning("Transient LLM error for %s; retrying in %ss", language, delay)
             await asyncio.sleep(delay)
 
@@ -73,26 +73,34 @@ async def translate_text_streaming(request_id: int, text: str, language: str) ->
     return "".join(parts).strip()
 
 
+def retry_save_sync(
+    request_id: int, language: str, translated_text: str
+) -> int:
+    with contextmanager(get_db)() as session:
+        translation_result = TranslationResult(
+            request_id=request_id,
+            languages=language,
+            translated_text=translated_text,
+        )
+        individual_translation = IndividualTranslations(
+            request_id=request_id,
+            translated_text=translated_text,
+        )
+        session.add(translation_result)
+        session.add(individual_translation)
+        session.commit()
+        session.refresh(translation_result)
+        return translation_result.id
+
+
 async def retry_save(
     request_id: int, language: str, translated_text: str, retries: int = 3
 ) -> int | None:
     for attempt in range(retries):
         try:
-            with contextmanager(get_db)() as session:
-                translation_result = TranslationResult(
-                    request_id=request_id,
-                    languages=language,
-                    translated_text=translated_text,
-                )
-                individual_translation = IndividualTranslations(
-                    request_id=request_id,
-                    translated_text=translated_text,
-                )
-                session.add(translation_result)
-                session.add(individual_translation)
-                session.commit()
-                session.refresh(translation_result)
-                return translation_result.id
+            return await asyncio.to_thread(
+                retry_save_sync, request_id, language, translated_text
+            )
         except SQLAlchemyError:
             if attempt == retries - 1:
                 logger.exception(
@@ -107,23 +115,27 @@ async def retry_save(
     return None
 
 
+def update_request_sync(request_id: int, status: str) -> bool:
+    with contextmanager(get_db)() as session:
+        request = (
+            session.query(TranslationRequest)
+            .filter(TranslationRequest.id == request_id)
+            .first()
+        )
+        if request:
+            request.status = status
+            request.updated_at = datetime.now(UTC)
+            session.add(request)
+            session.commit()
+        return True
+
+
 async def update_request(
     request_id: int, status: str, retries: int = 3
 ) -> bool:
     for attempt in range(retries):
         try:
-            with contextmanager(get_db)() as session:
-                request = (
-                    session.query(TranslationRequest)
-                    .filter(TranslationRequest.id == request_id)
-                    .first()
-                )
-                if request:
-                    request.status = status
-                    request.updated_at = datetime.now(UTC)
-                    session.add(request)
-                    session.commit()
-                return True
+            return await asyncio.to_thread(update_request_sync, request_id, status)
         except SQLAlchemyError:
             if attempt == retries - 1:
                 logger.exception("Failed to update status for request_id=%s", request_id)

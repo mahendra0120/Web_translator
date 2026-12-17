@@ -20,7 +20,7 @@ class TranslationResult(Base):
     created_at = Column(DateTime, default = lambda: datetime.now(UTC))
 
 class IndividualTranslations(Base):
-    __tablename__ = "indiviual_translations"
+    __tablename__ = "individual_translations"
     id = Column(Integer, primary_key = True, index = True)
     request_id = Column(Integer, ForeignKey("translation_requests.id"), nullable = False)
     translated_text = Column(String, nullable = False)
