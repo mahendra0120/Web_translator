@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Translation In Progress</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f6f5f0;
+      --surface: #fffefa;
+      --surface-soft: #f1f0e9;
+      --ink: #27342d;
+      --muted: #778078;
+      --line: #e5e5dc;
+      --green: #496653;
+      --green-dark: #385342;
+      --green-soft: #eaf0e9;
+      --shadow: 0 18px 50px rgba(38, 52, 44, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .site-nav {
+      background: rgba(255, 254, 250, 0.96);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .site-nav .container {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--green-soft);
+      color: var(--green-dark);
+      font-family: Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .nav-note {
+      color: var(--muted);
+      font-size: 0.77rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .page-content { flex: 1; }
+
+    .page-shell {
+      max-width: 900px;
+      padding-top: clamp(44px, 7vh, 72px);
+      padding-bottom: 64px;
+    }
+
+    .status-panel {
+      padding: clamp(26px, 5vw, 46px);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .status-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 20px;
+      padding: 8px 12px;
+      border: 1px solid #dce6dc;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green-dark);
+      font-size: 0.7rem;
+      font-weight: 750;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6d9274;
+      box-shadow: 0 0 0 3px rgba(109, 146, 116, 0.13);
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2rem, 4.5vw, 3.2rem);
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      line-height: 1.12;
+    }
+
+    #status-text {
+      max-width: 580px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.7;
+    }
+
+    .spinner-border {
+      width: 25px;
+      height: 25px;
+      margin-top: 27px;
+      border-width: 2px;
+      color: var(--green) !important;
+    }
+
+    #progress-text {
+      min-height: 24px;
+      margin: 14px 0 0;
+      color: var(--green-dark);
+      font-size: 0.87rem;
+      font-weight: 650;
+    }
+
+    #live-results { margin-top: 22px; }
+
+    #live-results .card {
+      overflow: hidden;
+      margin-bottom: 16px !important;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 8px 26px rgba(38, 52, 44, 0.045);
+    }
+
+    #live-results .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    #live-results .card-body { padding: 21px 22px; }
+
+    #live-results .card-text {
+      margin: 0;
+      color: #45534a;
+      font-size: 0.96rem;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    #live-results .card-error {
+      border-color: #e6c6c6;
+    }
+
+    #live-results .card-error .card-header {
+      background: #faf2f2;
+      color: #8a3434;
+    }
+
+    #live-results .card-error .card-text {
+      color: #8a3434;
+    }
+
+    .streaming-badge {
+      border: 1px solid #dce6dc;
+      border-radius: 999px;
+      background: var(--green-soft) !important;
+      color: var(--green-dark) !important;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .streaming-badge.text-bg-danger {
+      border-color: #e6c6c6;
+      background: #fdf2f2 !important;
+      color: #a63232 !important;
+    }
+
+    .fallback-note {
+      margin: 24px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .fallback-note a {
+      color: var(--green-dark);
+      font-weight: 650;
+      text-decoration-color: #aab9aa;
+      text-underline-offset: 3px;
+    }
+
+    .site-footer {
+      padding: 21px 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    @media (max-width: 575.98px) {
+      .site-nav .container { min-height: 68px; }
+      .nav-note { font-size: 0.65rem; letter-spacing: 0.08em; }
+      .brand-link { font-size: 0.93rem; }
+      .brand-mark { width: 34px; height: 34px; }
+      .page-shell { padding-top: 36px; padding-bottom: 42px; }
+      #live-results .card-header { padding: 13px 15px; }
+      #live-results .card-body { padding: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar site-nav">
+    <div class="container">
+      <a class="brand-link" href="/index">
+        <span class="brand-mark" aria-hidden="true">t</span>
+        <span>Translator Service</span>
+      </a>
+      <span class="nav-note">Translation in progress</span>
+    </div>
+  </nav>
+
+  <main class="page-content">
+    <div class="container page-shell">
+      <section class="status-panel">
+        <div class="status-kicker"><span class="status-dot" aria-hidden="true"></span> Live translation</div>
+        <h1>Your words are finding their way.</h1>
+        <p id="status-text">Letters stream live from the model; finished text is saved to the database.</p>
+        <div class="spinner-border" id="spinner" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p id="progress-text" aria-live="polite"></p>
+      </section>
+
+      <div id="live-results" aria-live="polite"></div>
+
+      <p class="fallback-note text-center">
+        Fallback: <a id="fallback-link" href="/translate/{{ request_id }}">view the results page</a>
+        if the live stream disconnects.
+      </p>
+    </div>
+  </main>
+
+  <footer class="site-footer">&copy; 2026 Translator Service</footer>
+
+  <script>
+    const requestId = {{ request_id | tojson }};
+    const resultsEl = document.getElementById("live-results");
+    const statusText = document.getElementById("status-text");
+    const progressText = document.getElementById("progress-text");
+    const spinner = document.getElementById("spinner");
+    const cardsByLanguage = new Map();
+    const finishedLanguages = new Set();
+    const failedLanguages = new Set();
+    let lastCompleted = 0;
+    let totalLanguages = null;
+
+    function updateProgress(completed, total) {
+      if (completed != null) {
+        lastCompleted = completed;
+      }
+      if (total != null) {
+        totalLanguages = total;
+      }
+      if (totalLanguages == null) {
+        return;
+      }
+      progressText.textContent = failedLanguages.size > 0
+        ? `${lastCompleted} / ${totalLanguages} languages complete · ${failedLanguages.size} failed`
+        : `${lastCompleted} / ${totalLanguages} languages complete`;
+    }
+
+    function ensureCard(language) {
+      if (cardsByLanguage.has(language)) {
+        return cardsByLanguage.get(language);
+      }
+      const card = document.createElement("div");
+      card.className = "card mb-3";
+      card.innerHTML = `
+        <div class="card-header"><span class="lang-title"></span> <span class="badge text-bg-secondary streaming-badge">streaming</span></div>
+        <div class="card-body">
+          <p class="card-text" style="white-space: pre-wrap;"></p>
+        </div>
+      `;
+      card.querySelector(".lang-title").textContent = `Language: ${language}`;
+      resultsEl.appendChild(card);
+      const refs = {
+        card,
+        textEl: card.querySelector(".card-text"),
+        badge: card.querySelector(".streaming-badge"),
+      };
+      cardsByLanguage.set(language, refs);
+      return refs;
+    }
+
+    function appendToken(payload) {
+      const language = payload.language;
+      if (!language || finishedLanguages.has(language)) {
+        return;
+      }
+      const refs = ensureCard(language);
+      refs.textEl.textContent += payload.delta || "";
+    }
+
+    function finalizeTranslation(payload) {
+      const language = payload.language;
+      if (!language) {
+        return;
+      }
+      const refs = ensureCard(language);
+      finishedLanguages.add(language);
+      if (payload.translated_text != null) {
+        refs.textEl.textContent = payload.translated_text;
+      }
+      if (refs.badge) {
+        refs.badge.className = "badge text-bg-success streaming-badge";
+        refs.badge.textContent = "saved";
+      }
+      updateProgress(payload.completed, payload.total);
+    }
+
+    function markLanguageError(payload) {
+      const language = payload.language;
+      if (!language) {
+        return;
+      }
+      const refs = ensureCard(language);
+      finishedLanguages.add(language);
+      failedLanguages.add(language);
+      refs.card.classList.add("card-error");
+      refs.textEl.textContent = `Translation failed: ${payload.detail || "Connection error"}`;
+      if (refs.badge) {
+        refs.badge.className = "badge text-bg-danger streaming-badge";
+        refs.badge.textContent = "error";
+      }
+      updateProgress(null, null);
+    }
+
+    function finishStream(status = "completed") {
+      spinner.classList.add("d-none");
+      if (status === "partial") {
+        statusText.textContent = "Some translations failed. Opening results…";
+      } else if (status === "failed") {
+        statusText.textContent = "Translations failed. Opening results…";
+      } else {
+        statusText.textContent = "All translations complete. Opening saved results…";
+      }
+      setTimeout(() => {
+        window.location.href = `/translate/${requestId}`;
+      }, status === "completed" ? 800 : 1800);
+    }
+
+    const source = new EventSource(`/translate/${requestId}/stream`);
+
+    source.addEventListener("status", (event) => {
+      const payload = JSON.parse(event.data);
+      updateProgress(payload.completed, payload.total);
+      if (["completed", "partial", "failed"].includes(payload.status)) {
+        finishStream(payload.status);
+      }
+    });
+
+    source.addEventListener("language_start", (event) => {
+      const payload = JSON.parse(event.data);
+      ensureCard(payload.language);
+      const active = [...cardsByLanguage.keys()].join(", ");
+      statusText.textContent = `Streaming ${active} simultaneously…`;
+      updateProgress(payload.completed, payload.total);
+    });
+
+    source.addEventListener("token", (event) => {
+      const payload = JSON.parse(event.data);
+      appendToken(payload);
+    });
+
+    source.addEventListener("translation", (event) => {
+      const payload = JSON.parse(event.data);
+      finalizeTranslation(payload);
+    });
+
+    source.addEventListener("language_error", (event) => {
+      const payload = JSON.parse(event.data);
+      markLanguageError(payload);
+    });
+
+    source.addEventListener("completed", (event) => {
+      const payload = JSON.parse(event.data);
+      source.close();
+      finishStream(payload.status || "completed");
+    });
+
+    source.addEventListener("stream_error", (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        statusText.textContent = payload.detail || "Stream error. Falling back to polling.";
+      } catch (_) {
+        statusText.textContent = "Stream error. Falling back to polling.";
+      }
+      source.close();
+      setTimeout(() => {
+        window.location.href = `/translate/${requestId}`;
+      }, 1500);
+    });
+
+    source.onerror = () => {
+      if (source.readyState === EventSource.CLOSED) {
+        return;
+      }
+      statusText.textContent = "Live stream disconnected. Falling back to polling…";
+      source.close();
+      setTimeout(() => {
+        window.location.href = `/translate/${requestId}`;
+      }, 1500);
+    };
+
+    setTimeout(() => {
+      if (source.readyState !== EventSource.CLOSED) {
+        window.location.href = `/translate/${requestId}`;
+      }
+    }, 120000);
+  </script>
+</body>
+</html>
