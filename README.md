@@ -53,13 +53,18 @@ Web_translator/
 
 | Package | Version Constraint |
 | ----- | ----- |
-| `fastapi` | `>= 0.168.0` |
-| `uvicorn` | `>= 0.56.0` |
-| `sqlalchemy` | `>= 2.1.10` |
-| `psycopg` | `>= 3.3.10` |
-| `openai` | `>= 3.68.0` |
-| `jinja2` | `>= 3.1.6` |
+| `asyncio` | `>=4.0.0` |
+| `datetime` | `>=6.0` |
 | `dotenv` | `>= 0.9.9` |
+| `fastapi` | `>= 0.168.0` |
+| `jinja2` | `>= 3.1.6` |
+| `openai` | `>= 3.68.0` |
+| `psycopg` | `>= 3.3.10` |
+| `pydantic` | `>=2.14.4` |
+| `sqlalchemy` | `>= 2.1.10` |
+| `typing` | `>=3.10.0.0` |
+| `uvicorn` | `>= 0.56.0` |
+
 
 ## Setup & Installation
 
